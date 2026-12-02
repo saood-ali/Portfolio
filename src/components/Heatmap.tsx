@@ -6,7 +6,7 @@ type HeatmapProps = {
   caption?: string;
   dates: Map<string, Day>;
   years?: number[];
-  anchorMs?: number;
+  anchorMs: number;
   showMonths?: boolean;
   showScaleLegend?: boolean;
   onShowTooltip: (label: string, event: PointerEvent<HTMLElement>) => void;
@@ -51,7 +51,7 @@ export function Heatmap({
     return () => document.removeEventListener('click', onOutsideClick);
   }, [menuOpen]);
 
-  const now = anchorMs !== undefined ? new Date(anchorMs) : new Date(Date.UTC(2026, 11, 2));
+  const now = new Date(anchorMs);
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const activeYear = years ? (selectedYear ?? years[0]) : undefined;
   const start = activeYear === undefined ? today - 363 * DAY : Date.UTC(activeYear, 0, 1);

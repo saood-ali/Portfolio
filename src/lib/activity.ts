@@ -4,6 +4,8 @@ export type Metric = readonly [label: string, value: string | number];
 export type Tone = 'unrated' | 'gray' | 'green' | 'cyan' | 'blue' | 'purple' | 'orange' | 'red' | 'level1' | 'level2' | 'level3' | 'level4';
 export type Day = { label: string; tone: Tone };
 export type Legend = ReadonlyArray<readonly [label: string, tone?: Tone]>;
+type ActivitySource = 'live' | 'mixed' | 'snapshot';
+
 export type Difficulty = { label: string; solved: number; total: number; tone: Tone };
 
 export type CodeforcesActivityData = {
@@ -11,16 +13,16 @@ export type CodeforcesActivityData = {
   dates: Map<string, Day>;
   years: number[];
   counts: Array<[number | undefined, number]>;
-  anchorMs?: number;
-  snapshot: boolean;
+  anchorMs: number;
+  source: ActivitySource;
 };
 
 export type GithubActivityData = {
   items: Metric[];
   highlight: Metric;
   dates: Map<string, Day>;
-  anchorMs?: number;
-  snapshot: boolean;
+  anchorMs: number;
+  source: ActivitySource;
 };
 
 export type LeetCodeActivityData = {
@@ -29,8 +31,8 @@ export type LeetCodeActivityData = {
   difficulties: Difficulty[];
   totalSolved: number;
   dates: Map<string, Day>;
-  anchorMs?: number;
-  snapshot: boolean;
+  anchorMs: number;
+  source: ActivitySource;
 };
 
 type CodeforcesUser = { rating?: number; maxRating?: number; maxRank?: string; registrationTimeSeconds: number };
@@ -88,6 +90,18 @@ async function codeforces<T>(method: string): Promise<T> {
   const data = await request<{ status: string; result: T }>(`https://codeforces.com/api/${method}`);
   if (data.status !== 'OK') throw new Error('Codeforces API error');
   return data.result;
+}
+
+export function activityStatus(source: ActivitySource, syncing: boolean) {
+  if (syncing) return 'Syncing live data…';
+  if (source === 'live') return 'Live API ready';
+  const snapshot = `Snapshot · ${activityFallback.updatedAt}`;
+  return source === 'mixed' ? `Some data live · snapshot from ${activityFallback.updatedAt}` : `${snapshot} (live unavailable)`;
+}
+
+function activitySource(firstLive: boolean, secondLive: boolean): ActivitySource {
+  if (firstLive && secondLive) return 'live';
+  return firstLive || secondLive ? 'mixed' : 'snapshot';
 }
 
 function ratingTone(rating: number | undefined): Tone {
@@ -151,7 +165,7 @@ function codeforcesFallbackActivity() {
 function buildCodeforcesData(
   record: CodeforcesUser,
   activity: { solved: number; dates: Map<string, Day>; years: number[]; counts: Map<number | undefined, number>; latestDate?: string },
-  snapshot: boolean,
+  source: ActivitySource,
 ): CodeforcesActivityData {
   return {
     items: [
@@ -164,13 +178,13 @@ function buildCodeforcesData(
     dates: activity.dates,
     years: activity.years,
     counts: [...activity.counts].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity)),
-    anchorMs: activity.latestDate ? Date.parse(`${activity.latestDate}T00:00:00Z`) : undefined,
-    snapshot,
+    anchorMs: activity.latestDate ? Date.parse(`${activity.latestDate}T00:00:00Z`) : Date.now(),
+    source,
   };
 }
 
 export function getCodeforcesSnapshot(): CodeforcesActivityData {
-  return buildCodeforcesData(activityFallback.codeforces.user, codeforcesFallbackActivity(), true);
+  return buildCodeforcesData(activityFallback.codeforces.user, codeforcesFallbackActivity(), 'snapshot');
 }
 
 export async function loadCodeforces(): Promise<CodeforcesActivityData> {
@@ -184,14 +198,19 @@ export async function loadCodeforces(): Promise<CodeforcesActivityData> {
   const activity = history.status === 'fulfilled'
     ? codeforcesActivity(history.value, record.registrationTimeSeconds)
     : codeforcesFallbackActivity();
-  return buildCodeforcesData(record, activity, !liveRecord || history.status !== 'fulfilled');
+  return buildCodeforcesData(record, activity, activitySource(Boolean(liveRecord), history.status === 'fulfilled'));
 }
 
-function buildGithubData(profile: GithubUser, contributions: readonly GithubContribution[], snapshot: boolean): GithubActivityData {
+function buildGithubData(
+  profile: GithubUser,
+  contributions: readonly GithubContribution[],
+  source: ActivitySource,
+  calendarLive: boolean,
+): GithubActivityData {
   const joined = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(profile.created_at));
   const dates = new Map<string, Day>();
   const latestDate = contributions.reduce((latest, item) => (item.date > latest ? item.date : latest), '');
-  const anchorMs = snapshot && latestDate ? Date.parse(`${latestDate}T00:00:00Z`) : Date.now();
+  const anchorMs = !calendarLive && latestDate ? Date.parse(`${latestDate}T00:00:00Z`) : Date.now();
   const cutoff = key(anchorMs - 363 * DAY);
   const today = key(anchorMs);
   let total = 0;
@@ -208,8 +227,8 @@ function buildGithubData(profile: GithubUser, contributions: readonly GithubCont
     ],
     highlight: ['Contributions (1Y)', total],
     dates,
-    anchorMs: snapshot ? anchorMs : undefined,
-    snapshot,
+    anchorMs,
+    source,
   };
 }
 
@@ -217,7 +236,8 @@ export function getGithubSnapshot(): GithubActivityData {
   return buildGithubData(
     activityFallback.github.user,
     activityFallback.github.contributions.map(([date, count, level]) => ({ date, count, level })),
-    true,
+    'snapshot',
+    false,
   );
 }
 
@@ -232,16 +252,26 @@ export async function loadGithub(): Promise<GithubActivityData> {
     : undefined;
   const contributions: readonly GithubContribution[] = liveCalendar
     ?? activityFallback.github.contributions.map(([date, count, level]) => ({ date, count, level }));
-  return buildGithubData(liveProfile ?? activityFallback.github.user, contributions, !liveProfile || !liveCalendar);
+  return buildGithubData(
+    liveProfile ?? activityFallback.github.user,
+    contributions,
+    activitySource(Boolean(liveProfile), Boolean(liveCalendar)),
+    Boolean(liveCalendar),
+  );
 }
 
-function buildLeetCodeData(data: LeetCodeProfile, rating: LeetCodeRating, snapshot: boolean): LeetCodeActivityData {
+function buildLeetCodeData(
+  data: LeetCodeProfile,
+  rating: LeetCodeRating,
+  source: ActivitySource,
+  calendarLive: boolean,
+): LeetCodeActivityData {
   const items: Metric[] = [
     ['Problem rank', `#${numbers.format(data.ranking)}`],
     ['Contest rating', rating.current === null ? 'Unrated' : Math.round(rating.current)],
   ];
   const highlight: Metric | undefined = rating.max !== null && Number.isFinite(rating.max)
-    ? ['Peak Rating', Math.round(rating.max)]
+    ? ['Peak rating', Math.round(rating.max)]
     : undefined;
 
   const calendar = typeof data.submissionCalendar === 'string'
@@ -267,13 +297,13 @@ function buildLeetCodeData(data: LeetCodeProfile, rating: LeetCodeRating, snapsh
     ],
     totalSolved: data.totalSolved,
     dates,
-    anchorMs: snapshot ? latestMs : undefined,
-    snapshot,
+    anchorMs: !calendarLive && latestMs !== undefined ? latestMs : Date.now(),
+    source,
   };
 }
 
 export function getLeetCodeSnapshot(): LeetCodeActivityData {
-  return buildLeetCodeData(activityFallback.leetcode.profile, activityFallback.leetcode.rating, true);
+  return buildLeetCodeData(activityFallback.leetcode.profile, activityFallback.leetcode.rating, 'snapshot', false);
 }
 
 async function loadLeetCodeRating(): Promise<LeetCodeRating> {
@@ -305,6 +335,7 @@ export async function loadLeetCode(): Promise<LeetCodeActivityData> {
   return buildLeetCodeData(
     liveProfile ?? activityFallback.leetcode.profile,
     liveRating ?? activityFallback.leetcode.rating,
-    !liveProfile || !liveRating,
+    activitySource(Boolean(liveProfile), Boolean(liveRating)),
+    Boolean(liveProfile),
   );
 }

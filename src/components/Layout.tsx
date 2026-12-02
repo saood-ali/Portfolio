@@ -15,9 +15,9 @@ export function Layout({
         Skip to main content
       </a>
       <Header onNavigate={onNavigate} />
-      <main id="main">{children}</main>
-      <footer className="border-t-2 border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-8 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 font-mono text-xs text-[var(--ink-muted)] sm:flex-row">
+      <main id="main" tabIndex={-1}>{children}</main>
+      <footer className="border-t border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-8 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-sm text-[var(--ink-muted)] sm:flex-row">
           <div>&copy; 2026 Saood Ali</div>
           <div className="text-center">
             IIIT Lucknow &bull;{' '}

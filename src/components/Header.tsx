@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Icon } from './Icon';
 
 const links = [
-  ['/About', 'about'],
-  ['/Skills', 'skills'],
-  ['/Work', 'projects'],
-  ['/CP-Stats', 'problem-solving'],
+  ['Projects', 'projects'],
+  ['About', 'about'],
+  ['Skills', 'skills'],
+  ['Problem Solving', 'problem-solving'],
 ] as const;
 
 export function Header({ onNavigate }: { onNavigate: (href: string, event?: MouseEvent<HTMLAnchorElement>) => void }) {
@@ -41,14 +41,14 @@ export function Header({ onNavigate }: { onNavigate: (href: string, event?: Mous
   const nextThemeLabel = theme === 'dark' ? 'light' : 'dark';
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-[var(--border-soft)] bg-[var(--bg-header)] px-4 py-3 backdrop-blur-sm sm:px-6">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-soft)] bg-[var(--bg-header)] px-4 py-2.5 sm:px-6">
+      <div className="mx-auto flex max-w-[69rem] items-center justify-between gap-3">
         <a
-          className="arch-btn inline-flex items-center bg-[var(--bg-card)] px-3.5 py-1.5 font-mono text-sm font-bold tracking-tight sm:text-base"
+          className="wordmark inline-flex items-center gap-2.5 border border-[var(--border-color)] bg-[var(--bg-card)] pr-3.5 font-mono text-sm font-bold"
           href="/#top"
           onClick={(event) => onNavigate('/#top', event)}
         >
-          SAOOD<span className="text-[var(--accent-text)]">.dev</span>
+          <span className="wordmark-mark" aria-hidden="true">SA</span> Saood Ali
         </a>
         <div className="flex items-center gap-2.5">
           <button
@@ -66,13 +66,13 @@ export function Header({ onNavigate }: { onNavigate: (href: string, event?: Mous
             </span>
           </button>
           <nav
-            className="boxed-nav hidden items-center gap-1 rounded-md border-2 border-[var(--border-color)] bg-[var(--bg-card)] p-1 font-mono text-xs font-semibold uppercase md:flex"
+            className="hidden items-stretch divide-x divide-[var(--border-color)] border border-[var(--border-color)] bg-[var(--bg-card)] font-mono text-xs font-semibold md:flex"
             aria-label="Main navigation"
           >
             {links.map(([label, id]) => (
               <a
                 key={id}
-                className="rounded px-3 py-1.5 transition-colors hover:bg-[var(--bg-subtle)]"
+                className="grid h-[38px] place-items-center px-3.5 hover:bg-[var(--bg-subtle)]"
                 href={`/#${id}`}
                 onClick={(event) => onNavigate(`/#${id}`, event)}
               >
@@ -80,11 +80,11 @@ export function Header({ onNavigate }: { onNavigate: (href: string, event?: Mous
               </a>
             ))}
             <a
-              className="accent-btn ml-1 rounded border border-[var(--border-color)] px-3.5 py-1.5"
+              className="nav-contact grid place-items-center px-4"
               href="/#contact"
               onClick={(event) => onNavigate('/#contact', event)}
             >
-              Hire Me
+              Contact
             </a>
           </nav>
           <button
@@ -102,7 +102,7 @@ export function Header({ onNavigate }: { onNavigate: (href: string, event?: Mous
       </div>
       <nav
         id="mobile-menu"
-        className="arch-card mx-auto mt-3 max-w-6xl p-3 font-mono text-xs font-semibold uppercase md:hidden"
+        className="arch-card mx-auto mt-3 max-w-6xl p-3 text-sm font-medium md:hidden"
         aria-label="Mobile navigation"
         hidden={!menuOpen}
       >
@@ -122,14 +122,14 @@ export function Header({ onNavigate }: { onNavigate: (href: string, event?: Mous
           ))}
         </div>
         <a
-          className="accent-btn mt-2 block rounded border-2 border-[var(--border-color)] py-2.5 text-center"
+          className="arch-btn accent-btn mt-2 block py-2.5 text-center"
           href="/#contact"
           onClick={(event) => {
             setMenuOpen(false);
             onNavigate('/#contact', event);
           }}
         >
-          Hire Me
+          Contact
         </a>
       </nav>
     </header>

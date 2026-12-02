@@ -30,22 +30,16 @@ export function App({ initialPath }: { initialPath?: string }) {
     const currentNormalized = window.location.pathname.replace(/\/+$/, '') || '/';
     const targetNormalized = url.pathname.replace(/\/+$/, '') || '/';
 
-    if (currentNormalized !== targetNormalized) {
-      window.history.pushState({}, '', `${url.pathname}${url.hash}`);
-      setPathname(url.pathname);
-    } else if (url.hash) {
-      window.history.replaceState({}, '', `${url.pathname}${url.hash}`);
+    if (currentNormalized !== targetNormalized || window.location.hash !== url.hash) {
+      window.history.pushState(null, '', `${url.pathname}${url.hash}`);
     }
+    if (currentNormalized !== targetNormalized) setPathname(url.pathname);
 
     window.requestAnimationFrame(() => {
-      if (url.hash) {
-        const target = document.getElementById(url.hash.slice(1));
-        if (target) {
-          target.scrollIntoView();
-          return;
-        }
-      }
-      window.scrollTo({ top: 0 });
+      const target = url.hash ? document.getElementById(url.hash.slice(1)) : null;
+      (target ?? document.getElementById('main'))?.focus({ preventScroll: true });
+      if (target) target.scrollIntoView();
+      else window.scrollTo({ top: 0 });
     });
   }, []);
 

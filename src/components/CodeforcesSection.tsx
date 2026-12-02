@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type PointerEvent } from 'react';
-import { getCodeforcesSnapshot, loadCodeforces, metricValue, type CodeforcesActivityData } from '../lib/activity';
-import { activityFallback } from '../lib/activityFallback';
+import { activityStatus, getCodeforcesSnapshot, loadCodeforces, metricValue, type CodeforcesActivityData } from '../lib/activity';
 import { profiles } from '../lib/content';
 import { Heatmap } from './Heatmap';
 import { ProblemRatingsChart } from './ProblemRatingsChart';
@@ -14,16 +13,13 @@ export function CodeforcesSection({
 }) {
   const [data, setData] = useState<CodeforcesActivityData>(() => getCodeforcesSnapshot());
   const [syncing, setSyncing] = useState(true);
-  const [live, setLive] = useState(false);
 
   const refresh = useCallback(async () => {
     setSyncing(true);
     try {
-      const next = await loadCodeforces();
-      setData(next);
-      setLive(!next.snapshot);
+      setData(await loadCodeforces());
     } catch {
-      setLive(false);
+      setData(getCodeforcesSnapshot());
     } finally {
       setSyncing(false);
     }
@@ -33,11 +29,7 @@ export function CodeforcesSection({
     void refresh();
   }, [refresh]);
 
-  const statusText = syncing
-    ? `Snapshot (${activityFallback.updatedAt}) · Syncing live…`
-    : live
-      ? 'Live API ready'
-      : `Snapshot · ${activityFallback.updatedAt} (live unavailable)`;
+  const live = !syncing && data.source === 'live';
 
   return (
     <section id="codeforces" className="profile-codeforces" aria-labelledby="codeforces-section-title">
@@ -52,7 +44,7 @@ export function CodeforcesSection({
             data-live={live ? 'true' : undefined}
             data-snapshot={!live ? 'true' : undefined}
           >
-            {statusText}
+            {activityStatus(data.source, syncing)}
           </div>
           <a
             className="arch-btn bg-[var(--bg-card)] px-3 py-1 font-mono text-xs font-bold uppercase text-[var(--link-blue)]"

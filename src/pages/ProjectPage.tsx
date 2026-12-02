@@ -10,26 +10,21 @@ export function ProjectPage({
   project: ProjectItem;
   onNavigate: (href: string, event?: MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const image = `/static/projects/${project.slug}-cover.webp`;
-
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6">
-      <div className="mb-8 flex flex-col justify-between gap-3 border-b-2 border-[var(--border-soft)] pb-4 sm:flex-row sm:items-center">
+    <div className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-9">
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-soft)] pb-4">
         <a
-          className="arch-btn inline-flex items-center gap-2 self-start bg-[var(--bg-card)] px-4 py-2 font-mono text-xs font-bold uppercase"
+          className="arch-btn inline-flex items-center gap-2 bg-[var(--bg-card)] px-3.5 py-2 text-sm font-semibold"
           href="/#projects"
           onClick={(event) => onNavigate('/#projects', event)}
         >
-          <span aria-hidden="true">&larr;</span> Back to Portfolio
+          <span aria-hidden="true">&larr;</span> All projects
         </a>
-        <nav className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold" aria-label="Project case studies">
+        <nav className="flex flex-wrap items-center gap-1.5 text-sm font-medium" aria-label="Project case studies">
           {projects.map(({ name, slug }) => (
             <a
               key={slug}
-              className={[
-                'rounded border-2 border-[var(--border-color)] px-3 py-1.5',
-                slug === project.slug ? 'accent-btn' : 'bg-[var(--bg-card)] hover:bg-[var(--bg-subtle)]',
-              ].join(' ')}
+              className={`px-2.5 py-2 ${slug === project.slug ? 'bg-[var(--bg-callout)] text-[var(--accent-text)]' : 'hover:bg-[var(--bg-subtle)]'}`}
               href={`/projects/${slug}/`}
               aria-current={slug === project.slug ? 'page' : undefined}
               onClick={(event) => onNavigate(`/projects/${slug}/`, event)}
@@ -39,64 +34,66 @@ export function ProjectPage({
           ))}
         </nav>
       </div>
-      <article className="space-y-8">
-        <header className="arch-card overflow-hidden">
-          <img
-            className="aspect-[9/4] w-full border-b-2 border-[var(--border-color)] bg-[var(--bg-subtle)] object-cover object-[center_48%] dark:brightness-[0.94]"
-            src={image}
-            alt={project.coverAlt}
-            width={1586}
-            height={992}
-            fetchPriority="high"
-          />
-          <div className="p-6 sm:p-8">
-            <p className="mb-1 font-mono text-xs font-bold uppercase text-[var(--accent-text)]">Engineering Case Study</p>
-            <h1 className="font-display text-3xl font-bold sm:text-4xl">
-              {project.name} — {project.category}
-            </h1>
-            <p className="mt-3 text-base text-[var(--ink-muted)]">{project.summary}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <a className="arch-btn ink-btn px-5 py-2.5 font-mono text-xs font-bold" href={project.live} target="_blank" rel="noopener noreferrer">
-                {project.liveLabel} <span aria-hidden="true">&nearr;</span>
-              </a>
-              <a className="arch-btn bg-[var(--bg-card)] px-5 py-2.5 font-mono text-xs font-bold" href={project.github} target="_blank" rel="noopener noreferrer">
-                View Source on GitHub <span aria-hidden="true">&nearr;</span>
-              </a>
-            </div>
+      <article>
+        <header className="pb-7">
+          <p className="mb-2.5 text-sm font-semibold text-[var(--accent-text)]">{project.role}</p>
+          <h1 className="font-display text-4xl font-bold tracking-[-0.055em] sm:text-6xl">{project.name}</h1>
+          <p className="mt-2 font-display text-xl font-semibold">{project.category}</p>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">{project.summary}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <a className="arch-btn ink-btn px-4 py-2.5 text-sm font-semibold" href={project.live} target="_blank" rel="noopener noreferrer">
+              {project.liveLabel} <span aria-hidden="true">↗</span>
+            </a>
+            <a className="arch-btn bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold" href={project.github} target="_blank" rel="noopener noreferrer">
+              View source on GitHub <span aria-hidden="true">↗</span>
+            </a>
           </div>
         </header>
-        <section className="arch-card p-6 sm:p-8">
-          <h2 className="mb-3 font-display text-xl font-bold sm:text-2xl">1. The Problem</h2>
-          <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">{project.problem}</p>
-        </section>
-        <section className="arch-card p-6 sm:p-8">
-          <h2 className="mb-4 font-display text-xl font-bold sm:text-2xl">2. How I Built It</h2>
-          <ul className="space-y-4 text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base" role="list">
-            {project.sections.map(({ title, body }) => (
-              <li key={title} className="flex items-start gap-3">
-                <span className="mt-2 h-2 w-2 shrink-0 rounded-sm bg-[var(--accent-solid)]" aria-hidden="true" />
-                <span>
-                  <strong className="text-[var(--ink-primary)]">{title}.</strong> {body}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="arch-card p-6 sm:p-8">
-          <h2 className="mb-4 font-display text-xl font-bold sm:text-2xl">3. Tech Stack &amp; Why</h2>
-          <dl className="divide-y divide-[var(--border-soft)]">
-            {project.stackDetails.map(([tool, reason]) => (
-              <div key={tool} className="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-12">
-                <dt className="font-mono text-xs font-bold sm:col-span-4 sm:text-sm">{tool}</dt>
-                <dd className="text-sm text-[var(--ink-muted)] sm:col-span-8">{reason}</dd>
+
+        <div className="arch-card grid gap-7 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_15rem]">
+          <div className="space-y-7">
+            <section aria-labelledby="project-overview">
+              <h2 id="project-overview" className="mb-2 font-display text-2xl font-bold tracking-tight">Project Overview</h2>
+              <p className="max-w-prose text-base leading-relaxed">{project.problem}</p>
+            </section>
+            <section className="border-t border-[var(--border-soft)] pt-6" aria-labelledby="project-implementation">
+              <h2 id="project-implementation" className="mb-4 font-display text-2xl font-bold tracking-tight">Architecture &amp; Implementation</h2>
+              <div className="space-y-4">
+                {project.sections.map(({ title, body }) => (
+                  <div key={title}>
+                    <h3 className="font-semibold">{title}</h3>
+                    <p className="mt-1 max-w-prose text-base leading-relaxed text-[var(--ink-muted)]">{body}</p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </dl>
-        </section>
-        <section className="arch-card bg-[var(--bg-callout)] p-6 sm:p-8">
-          <h2 className="mb-2 font-display text-xl font-bold sm:text-2xl">4. Testing &amp; Reliability</h2>
-          <p className="text-sm leading-relaxed sm:text-base">{project.testing}</p>
-        </section>
+            </section>
+            <section className="border-t border-[var(--border-soft)] pt-6" aria-labelledby="project-testing">
+              <h2 id="project-testing" className="mb-2 font-display text-2xl font-bold tracking-tight">Testing &amp; Reliability</h2>
+              <p className="max-w-prose text-base leading-relaxed">{project.testing}</p>
+            </section>
+          </div>
+          <section className="self-start border border-[var(--border-color)] bg-[var(--bg-subtle)] p-4" aria-labelledby="project-technologies">
+            <h2 id="project-technologies" className="mb-3 font-display text-lg font-semibold">Technical Stack</h2>
+            <ul className="flex flex-wrap gap-1.5" role="list">
+              {project.technologies.map((tool) => (
+                <li key={tool} className="border border-[var(--border-soft)] bg-[var(--bg-card)] px-2 py-1 text-sm">{tool}</li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <figure className="mt-7">
+          <img
+            className="arch-card aspect-[9/4] w-full object-cover"
+            src={`/static/projects/${project.slug}-cover.webp`}
+            alt={project.coverAlt}
+            width={1260}
+            height={560}
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption className="mt-2 text-sm text-[var(--ink-muted)]">Landing page concept</figcaption>
+        </figure>
       </article>
     </div>
   );

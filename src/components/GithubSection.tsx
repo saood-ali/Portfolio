@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type PointerEvent } from 'react';
-import { getGithubSnapshot, loadGithub, metricValue, type GithubActivityData } from '../lib/activity';
-import { activityFallback } from '../lib/activityFallback';
+import { activityStatus, getGithubSnapshot, loadGithub, metricValue, type GithubActivityData } from '../lib/activity';
 import { Heatmap } from './Heatmap';
 
 export function GithubSection({
@@ -16,16 +15,13 @@ export function GithubSection({
 }) {
   const [data, setData] = useState<GithubActivityData>(() => getGithubSnapshot());
   const [syncing, setSyncing] = useState(true);
-  const [live, setLive] = useState(false);
 
   const refresh = useCallback(async () => {
     setSyncing(true);
     try {
-      const next = await loadGithub();
-      setData(next);
-      setLive(!next.snapshot);
+      setData(await loadGithub());
     } catch {
-      setLive(false);
+      setData(getGithubSnapshot());
     } finally {
       setSyncing(false);
     }
@@ -35,16 +31,18 @@ export function GithubSection({
     void refresh();
   }, [refresh]);
 
+  const live = !syncing && data.source === 'live';
+
   return (
     <article
       className="arch-card activity-profile profile-github flex min-w-0 flex-col justify-between overflow-hidden"
       aria-labelledby="github-title"
     >
       <div className="p-5 sm:p-6">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--border-soft)] pb-4">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-4">
           <div className="flex items-center gap-3">
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border-2 border-[var(--border-color)] bg-[var(--bg-subtle)]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--border-color)] bg-[var(--bg-subtle)]"
               aria-hidden="true"
             >
               <img
@@ -60,7 +58,6 @@ export function GithubSection({
                 <span className="sr-only">GitHub · </span>
                 {handle}
               </h3>
-              <p className="provider-label font-mono text-[11px] font-semibold uppercase">Open source &amp; systems</p>
             </div>
           </div>
           <div className="text-right">
@@ -73,9 +70,7 @@ export function GithubSection({
 
         {(!live || syncing) && (
           <p className="feed-status" role="status" data-snapshot="true">
-            {syncing
-              ? `Snapshot (${activityFallback.updatedAt}) · Syncing live…`
-              : `Snapshot · ${activityFallback.updatedAt} (live unavailable)`}
+            {activityStatus(data.source, syncing)}
           </p>
         )}
 
@@ -89,7 +84,7 @@ export function GithubSection({
         </dl>
 
         <Heatmap
-          title="Contribution Matrix (52 Weeks)"
+          title="Contributions (last 52 weeks)"
           dates={data.dates}
           anchorMs={data.anchorMs}
           showMonths
@@ -108,7 +103,7 @@ export function GithubSection({
           </button>
         )}
       </div>
-      <footer className="flex flex-wrap items-center justify-end gap-2 border-t-2 border-[var(--border-soft)] bg-[var(--bg-subtle)] px-5 py-3 font-mono text-xs">
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-soft)] bg-[var(--bg-subtle)] px-5 py-3 font-mono text-xs">
         <a
           className="arch-btn accent-btn px-3.5 py-1.5 text-[11px] font-bold uppercase"
           href={url}

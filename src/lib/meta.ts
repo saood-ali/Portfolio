@@ -28,6 +28,7 @@ export function getPageMeta(pathname: string, siteUrl?: string) {
         description: project.summary,
         url: project.live,
         sameAs: project.github,
+        author: { '@type': 'Person', name: 'Saood Ali', sameAs: profiles.github },
       },
     };
   }
@@ -37,7 +38,7 @@ export function getPageMeta(pathname: string, siteUrl?: string) {
   const socialImage = site ? new URL('/static/social.png', site).href : undefined;
 
   return {
-    title: 'Saood Ali | Backend & Full-Stack Engineer',
+    title: 'Saood Ali | Backend & Full-Stack Developer',
     description,
     canonical,
     socialImage,
@@ -48,7 +49,7 @@ export function getPageMeta(pathname: string, siteUrl?: string) {
       mainEntity: {
         '@type': 'Person',
         name: 'Saood Ali',
-        jobTitle: 'Backend & Full-Stack Engineer',
+        jobTitle: 'Backend & Full-Stack Developer',
         email: profiles.email,
         description,
         ...(site && { url: `${site}/` }),
