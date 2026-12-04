@@ -14,10 +14,6 @@ export function Header({ onNavigate }: { onNavigate: (href: string, event?: Mous
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-  }, []);
-
-  useEffect(() => {
     if (!menuOpen) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
@@ -30,12 +26,9 @@ export function Header({ onNavigate }: { onNavigate: (href: string, event?: Mous
   }, [menuOpen]);
 
   function toggleTheme() {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    const next = theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     setTheme(next);
-    try {
-      localStorage.setItem('saood-theme', next);
-    } catch {}
   }
 
   const nextThemeLabel = theme === 'dark' ? 'light' : 'dark';
